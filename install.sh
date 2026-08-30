@@ -35,6 +35,14 @@ apt-get update -y
 apt-get install -y python3 python3-venv python3-pip curl unzip git nginx openssl
 
 if ! command -v node >/dev/null 2>&1 || [ "$(node -v | sed 's/^v//;s/\..*//')" -lt 18 ]; then
+    # Repair any half-installed package state left over from a previous
+    # failed attempt, then purge the distro's old nodejs/libnode packages —
+    # NodeSource's .deb ships headers that clash with libnode-dev and dpkg
+    # refuses to overwrite them, aborting the install.
+    dpkg --configure -a || true
+    apt-get remove -y --purge nodejs npm libnode-dev libnode72 libnode64 libnode108 nodejs-doc >/dev/null 2>&1 || true
+    apt-get autoremove -y >/dev/null 2>&1 || true
+    apt-get install -f -y || true
     curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
     apt-get install -y nodejs
 fi
