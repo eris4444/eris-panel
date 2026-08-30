@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.database import Base, engine, SessionLocal
+from app.core.migrations import run_migrations
 from app.core.security import hash_password
 from app.core.scheduler import start_scheduler
 from app.core.xray_manager import rebuild_and_restart
@@ -30,6 +31,7 @@ def bootstrap_admin():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    run_migrations(engine)
     bootstrap_admin()
     db = SessionLocal()
     try:

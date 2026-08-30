@@ -6,13 +6,15 @@ import InboundModal from '../components/InboundModal.jsx'
 
 export default function Inbounds() {
   const [inbounds, setInbounds] = useState([])
+  const [outbounds, setOutbounds] = useState([])
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState(null)
   const [restarting, setRestarting] = useState(false)
 
   const load = async () => {
-    const { data } = await api.get('/inbounds')
-    setInbounds(data)
+    const [ib, ob] = await Promise.all([api.get('/inbounds'), api.get('/outbounds')])
+    setInbounds(ib.data)
+    setOutbounds(ob.data)
   }
 
   useEffect(() => {
@@ -85,6 +87,7 @@ export default function Inbounds() {
               <Badge>:{ib.listen_port}</Badge>
               <Badge>{ib.network}</Badge>
               <Badge>{ib.security}</Badge>
+              {ib.outbound_tag && <Badge>{'->'} {ib.outbound_tag}</Badge>}
             </div>
           </div>
         ))}
@@ -98,6 +101,7 @@ export default function Inbounds() {
 
       {creating && (
         <InboundModal
+          outbounds={outbounds}
           onClose={() => setCreating(false)}
           onSaved={() => {
             setCreating(false)
@@ -108,6 +112,7 @@ export default function Inbounds() {
       {editing && (
         <InboundModal
           inbound={editing}
+          outbounds={outbounds}
           onClose={() => setEditing(null)}
           onSaved={() => {
             setEditing(null)

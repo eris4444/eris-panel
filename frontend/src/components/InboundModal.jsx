@@ -15,7 +15,7 @@ function parseJson(text) {
   }
 }
 
-export default function InboundModal({ inbound, onClose, onSaved }) {
+export default function InboundModal({ inbound, outbounds = [], onClose, onSaved }) {
   const isEdit = !!inbound
   const [tag, setTag] = useState(inbound?.tag || '')
   const [protocol, setProtocol] = useState(inbound?.protocol || 'vless')
@@ -24,6 +24,7 @@ export default function InboundModal({ inbound, onClose, onSaved }) {
   const [security, setSecurity] = useState(inbound?.security || 'none')
   const [remark, setRemark] = useState(inbound?.remark || '')
   const [rawStream, setRawStream] = useState(inbound?.raw_stream_settings || '{}')
+  const [outboundTag, setOutboundTag] = useState(inbound?.outbound_tag || '')
   const [saving, setSaving] = useState(false)
 
   const initialTls = parseJson(inbound?.raw_stream_settings)?.tlsSettings?.certificates?.[0] || {}
@@ -74,6 +75,7 @@ export default function InboundModal({ inbound, onClose, onSaved }) {
         security,
         remark,
         raw_stream_settings: JSON.stringify(parsedStream),
+        outbound_tag: outboundTag || null,
         enabled: true,
       }
       if (isEdit) await api.put(`/inbounds/${inbound.id}`, payload)
@@ -127,6 +129,18 @@ export default function InboundModal({ inbound, onClose, onSaved }) {
 
           <Field label="نام نمایشی">
             <input value={remark} onChange={(e) => setRemark(e.target.value)} className="input" />
+          </Field>
+
+          <Field label="مسیر خروجی (روتینگ به اوت‌باند)">
+            <select value={outboundTag} onChange={(e) => setOutboundTag(e.target.value)} className="input">
+              <option value="">پیش‌فرض (بدون قانون خاص)</option>
+              <option value="blocked">مسدود کردن (blocked)</option>
+              {outbounds.map((ob) => (
+                <option key={ob.id} value={ob.tag}>
+                  {ob.tag} ({ob.protocol}){ob.is_default ? ' — پیش‌فرض' : ''}
+                </option>
+              ))}
+            </select>
           </Field>
 
           {security === 'tls' && (

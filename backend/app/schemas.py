@@ -24,6 +24,7 @@ class InboundBase(BaseModel):
     security: str = "none"
     remark: str = ""
     raw_stream_settings: str = "{}"
+    outbound_tag: Optional[str] = None
     enabled: bool = True
 
 

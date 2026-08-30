@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { X } from 'lucide-react'
+import { X, FileInput } from 'lucide-react'
 import { toast } from 'sonner'
 import api from '../api/client'
+import { parseOutboundImport } from '../utils/importOutbound'
 
 const PROTOCOLS = ['freedom', 'blackhole', 'socks', 'http', 'vmess', 'vless', 'trojan', 'shadowsocks', 'wireguard']
 
@@ -13,6 +14,21 @@ export default function OutboundModal({ outbound, onClose, onSaved }) {
   const [rawStream, setRawStream] = useState(outbound?.raw_stream_settings || '{}')
   const [isDefault, setIsDefault] = useState(outbound?.is_default || false)
   const [saving, setSaving] = useState(false)
+  const [importText, setImportText] = useState('')
+
+  const runImport = () => {
+    try {
+      const parsed = parseOutboundImport(importText)
+      setProtocol(parsed.protocol)
+      setRawSettings(JSON.stringify(parsed.settings, null, 2))
+      setRawStream(JSON.stringify(parsed.streamSettings, null, 2))
+      if (!isEdit && parsed.tag) setTag(parsed.tag)
+      setImportText('')
+      toast.success('کانفیگ ایمپورت شد — بررسی و ذخیره کنید')
+    } catch (err) {
+      toast.error(err.message || 'ایمپورت ناموفق بود')
+    }
+  }
 
   const submit = async (e) => {
     e.preventDefault()
@@ -55,6 +71,26 @@ export default function OutboundModal({ outbound, onClose, onSaved }) {
         </div>
 
         <div className="space-y-4">
+          <div className="space-y-2 rounded-xl border border-eris-border p-3">
+            <span className="text-xs text-eris-muted">ایمپورت از کانفیگ آماده (لینک vless/vmess/trojan/ss یا JSON اوت‌باند)</span>
+            <textarea
+              value={importText}
+              onChange={(e) => setImportText(e.target.value)}
+              rows={2}
+              className="input font-mono text-xs"
+              placeholder="vless://... یا {&quot;protocol&quot;:&quot;vless&quot;,&quot;settings&quot;:{...}}"
+            />
+            <button
+              type="button"
+              onClick={runImport}
+              disabled={!importText.trim()}
+              className="flex items-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded-lg bg-eris-secondary/15 border border-eris-secondary/40 hover:bg-eris-secondary/25 transition disabled:opacity-40"
+            >
+              <FileInput className="w-3 h-3" />
+              ایمپورت و پر کردن فرم
+            </button>
+          </div>
+
           <div className="grid grid-cols-2 gap-3">
             <Field label="تگ (یکتا)">
               <input value={tag} onChange={(e) => setTag(e.target.value)} disabled={isEdit} required className="input" />

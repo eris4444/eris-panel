@@ -44,6 +44,7 @@ class Inbound(Base):
     security = Column(String(32), default="none")  # none, tls, reality
     remark = Column(String(128), default="")
     raw_stream_settings = Column(Text, default="{}")
+    outbound_tag = Column(String(64), nullable=True)  # routes this inbound's traffic to a specific outbound tag
     enabled = Column(Boolean, default=True)
 
     users = relationship("UserInbound", back_populates="inbound", cascade="all, delete-orphan")

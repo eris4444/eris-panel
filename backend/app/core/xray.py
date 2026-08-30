@@ -70,6 +70,8 @@ class XrayCore:
             },
         }
 
+        valid_outbound_tags = {ob["tag"] for ob in config["outbounds"]}
+
         # API inbound (loopback only) for stats querying via `xray api`
         config["inbounds"].append({
             "tag": "api",
@@ -117,6 +119,13 @@ class XrayCore:
                 "streamSettings": stream_settings,
                 "sniffing": {"enabled": True, "destOverride": ["http", "tls"]},
             })
+
+            if getattr(ib, "outbound_tag", None) and ib.outbound_tag in valid_outbound_tags:
+                config["routing"]["rules"].append({
+                    "type": "field",
+                    "inboundTag": [ib.tag],
+                    "outboundTag": ib.outbound_tag,
+                })
 
         return config
 

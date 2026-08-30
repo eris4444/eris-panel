@@ -48,6 +48,7 @@ def delete_outbound(outbound_id: int, db: Session = Depends(get_db), _=Depends(g
     ob = db.query(models.Outbound).get(outbound_id)
     if not ob:
         raise HTTPException(404, "اوت‌باند یافت نشد")
+    db.query(models.Inbound).filter(models.Inbound.outbound_tag == ob.tag).update({models.Inbound.outbound_tag: None})
     db.delete(ob)
     db.commit()
     rebuild_and_restart(db)
