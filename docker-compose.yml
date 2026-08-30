@@ -1,0 +1,25 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      args:
+        TARGETARCH: amd64 # change to arm64 on ARM servers
+    container_name: eris-panel-backend
+    network_mode: host   # Xray inbounds need to bind arbitrary host ports
+    restart: unless-stopped
+    environment:
+      - ERIS_DOMAIN=example.com
+      # - ERIS_SECRET_KEY=changeme-generate-a-random-hex-string
+    volumes:
+      - eris-data:/app/backend
+
+  frontend:
+    build: ./frontend
+    container_name: eris-panel-frontend
+    network_mode: host   # nginx listens on :8080, proxies to backend on 127.0.0.1:8000
+    restart: unless-stopped
+    depends_on:
+      - backend
+
+volumes:
+  eris-data:

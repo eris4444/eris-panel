@@ -1,0 +1,12 @@
+backend/.venv/
+backend/eris.db
+backend/xray_config.json
+backend/server.log
+backend/__pycache__/
+backend/**/__pycache__/
+frontend/node_modules/
+frontend/dist/
+frontend/vite.log
+xray/xray.exe
+xray/geoip.dat
+xray/geosite.dat
