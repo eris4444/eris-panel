@@ -2,6 +2,14 @@
 
 پنل مدیریت هسته‌ی Xray با بک‌اند FastAPI و فرانت‌اند React — طراحی مدرن با تم شیشه‌ای/نئون.
 
+## نصب سریع روی سرور (یک دستور)
+
+```bash
+sudo bash <(curl -fsSL https://raw.githubusercontent.com/eris4444/eris-panel/main/install.sh)
+```
+
+جزئیات کامل‌تر در بخش [نصب روی سرور لینوکس](#نصب-روی-سرور-لینوکس-production).
+
 ## ساختار
 
 ```
@@ -53,20 +61,24 @@ npm run dev
 
 ## نصب روی سرور لینوکس (Production)
 
-### روش ۱ — اسکریپت نصب خودکار (Ubuntu/Debian)
+### روش ۱ — نصب با یک دستور (Ubuntu/Debian)
 
-روی سرور، داخل پوشه‌ی پروژه:
+روی سرور، به‌عنوان root:
 ```bash
-sudo bash install.sh
+sudo bash <(curl -fsSL https://raw.githubusercontent.com/eris4444/eris-panel/main/install.sh)
 ```
-این اسکریپت به‌صورت خودکار:
-- پایتون/نود/وابستگی‌های سیستم را نصب می‌کند
-- آخرین نسخه‌ی Xray-core متناسب با معماری سرور (amd64/arm64) را دانلود می‌کند
-- پروژه را در `/opt/eris-panel` مستقر می‌کند
-- بک‌اند را با یک سرویس `systemd` (`eris-panel.service`) راه‌اندازی می‌کند
-- فرانت‌اند را build می‌کند (خروجی در `frontend/dist`)
 
-بعد از نصب، برای سرو کردن فرانت‌اند و پراکسی API از نمونه‌ی [deploy/nginx.conf.example](deploy/nginx.conf.example) استفاده کنید.
+همین یک دستور به‌صورت کامل:
+- پایتون/نود/وابستگی‌های سیستم و nginx را نصب می‌کند
+- پروژه را از گیت‌هاب در `/opt/eris-panel` clone می‌کند
+- آخرین نسخه‌ی Xray-core متناسب با معماری سرور (amd64/arm64) را دانلود می‌کند
+- بک‌اند را با یک سرویس `systemd` (`eris-panel.service`) راه‌اندازی می‌کند
+- فرانت‌اند را build کرده و nginx را روی پورت `8080` برای سرو پنل پیکربندی می‌کند
+- در پایان آدرس پنل (`http://IP-سرور:8080`) را چاپ می‌کند
+
+برای عوض کردن پورت پنل: `sudo PANEL_PORT=9090 bash <(curl -fsSL .../install.sh)`
+
+اجرای دوباره‌ی همین دستور، پروژه را به آخرین نسخه آپدیت و سرویس را ری‌استارت می‌کند.
 
 مدیریت سرویس:
 ```bash
@@ -75,7 +87,15 @@ journalctl -u eris-panel -f
 systemctl restart eris-panel
 ```
 
-### روش ۲ — Docker Compose
+### روش ۲ — کلون دستی و اجرای اسکریپت
+
+```bash
+git clone https://github.com/eris4444/eris-panel.git
+cd eris-panel
+sudo bash install.sh
+```
+
+### روش ۳ — Docker Compose
 
 ```bash
 docker compose up -d --build

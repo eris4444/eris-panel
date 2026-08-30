@@ -1,27 +1,38 @@
 #!/usr/bin/env bash
-# Eris Panel — one-shot installer for Debian/Ubuntu servers.
-# Installs system deps, downloads Xray-core, sets up the backend (systemd)
-# and builds the frontend. Run as root from the repo root:
-#   sudo bash install.sh
+# Eris Panel — one-command installer for Debian/Ubuntu servers.
+#
+#   bash <(curl -fsSL https://raw.githubusercontent.com/eris4444/eris-panel/main/install.sh)
+#
+# Clones the repo, installs system deps, downloads Xray-core, sets up the
+# backend as a systemd service, builds the frontend, and configures nginx
+# to serve the panel on port 8080. Must be run as root.
 set -euo pipefail
 
+REPO_URL="https://github.com/eris4444/eris-panel.git"
 INSTALL_DIR="/opt/eris-panel"
 XRAY_VERSION="${XRAY_VERSION:-v25.6.8}"
+PANEL_PORT="${PANEL_PORT:-8080}"
 
 if [ "$(id -u)" -ne 0 ]; then
-    echo "این اسکریپت باید با دسترسی root اجرا شود (sudo bash install.sh)" >&2
+    echo "این اسکریپت باید با دسترسی root اجرا شود، مثلا:" >&2
+    echo "  sudo bash <(curl -fsSL https://raw.githubusercontent.com/eris4444/eris-panel/main/install.sh)" >&2
     exit 1
 fi
 
 echo "==> نصب وابستگی‌های سیستم..."
 apt-get update -y
-apt-get install -y python3 python3-venv python3-pip curl unzip nodejs npm
+apt-get install -y python3 python3-venv python3-pip curl unzip git nginx nodejs npm
 
-echo "==> کپی پروژه به ${INSTALL_DIR}..."
-SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-if [ "$SRC_DIR" != "$INSTALL_DIR" ]; then
+echo "==> دریافت پروژه در ${INSTALL_DIR}..."
+if [ -d "$INSTALL_DIR/.git" ]; then
+    git -C "$INSTALL_DIR" pull --ff-only
+elif [ -f "$(dirname "${BASH_SOURCE[0]}")/backend/requirements.txt" ] 2>/dev/null; then
+    # running from an already-cloned checkout (e.g. `sudo bash install.sh` inside the repo)
+    SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
     mkdir -p "$INSTALL_DIR"
     cp -r "$SRC_DIR"/. "$INSTALL_DIR"/
+else
+    git clone --depth 1 "$REPO_URL" "$INSTALL_DIR"
 fi
 cd "$INSTALL_DIR"
 
@@ -56,13 +67,24 @@ systemctl daemon-reload
 systemctl enable eris-panel
 systemctl restart eris-panel
 
+echo "==> پیکربندی nginx روی پورت ${PANEL_PORT}..."
+sed "s#/opt/eris-panel/frontend/dist#${INSTALL_DIR}/frontend/dist#; s#listen 8080;#listen ${PANEL_PORT};#; s#server_name panel.example.com;#server_name _;#" \
+    "$INSTALL_DIR/deploy/nginx.conf.example" > /etc/nginx/sites-available/eris-panel.conf
+ln -sf /etc/nginx/sites-available/eris-panel.conf /etc/nginx/sites-enabled/eris-panel.conf
+nginx -t
+systemctl enable nginx
+systemctl restart nginx
+
+SERVER_IP="$(curl -fsSL -4 --max-time 3 ifconfig.me 2>/dev/null || hostname -I | awk '{print $1}')"
+
 echo ""
 echo "=========================================="
 echo " نصب کامل شد."
-echo " بک‌اند روی پورت 8000 در حال اجراست."
-echo " فرانت‌اند build‌شده در: ${INSTALL_DIR}/frontend/dist"
-echo " برای سرو فرانت‌اند از nginx استفاده کنید — نمونه در deploy/nginx.conf.example"
+echo " پنل: http://${SERVER_IP}:${PANEL_PORT}"
 echo " کاربر پیش‌فرض: admin / admin — حتما پس از ورود عوض کنید."
-echo " وضعیت سرویس: systemctl status eris-panel"
+echo " وضعیت سرویس بک‌اند: systemctl status eris-panel"
 echo " لاگ زنده: journalctl -u eris-panel -f"
+echo " برای تنظیم دامنه‌ی واقعی (لینک‌های اشتراک): در سرویس eris-panel"
+echo " متغیر ERIS_DOMAIN را ست کنید (/etc/systemd/system/eris-panel.service)"
+echo " و systemctl daemon-reload && systemctl restart eris-panel بزنید."
 echo "=========================================="
