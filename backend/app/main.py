@@ -8,7 +8,7 @@ from app.core.security import hash_password
 from app.core.scheduler import start_scheduler
 from app.core.xray_manager import rebuild_and_restart
 from app import models
-from app.routers import auth, users, inbounds, system, subscription
+from app.routers import auth, users, inbounds, outbounds, system, subscription
 
 
 def bootstrap_admin():
@@ -55,6 +55,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(inbounds.router)
+app.include_router(outbounds.router)
 app.include_router(system.router)
 app.include_router(subscription.router)
 

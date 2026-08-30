@@ -17,8 +17,39 @@ class XrayCore:
         self.logs: list[str] = []
 
     # ---------- config ----------
-    def build_config(self, inbounds, users_by_inbound) -> dict:
-        """inbounds: list[Inbound ORM], users_by_inbound: {inbound_id: [User ORM]}"""
+    def _build_outbounds(self, custom_outbounds) -> list[dict]:
+        """custom_outbounds: list[Outbound ORM] (already filtered to enabled).
+        The outbound marked is_default is placed first, since Xray routes any
+        traffic that matches no routing rule to the first outbound in the
+        list. If none is marked default, a plain freedom outbound is used.
+        """
+        default_entry = None
+        other_entries = []
+        for ob in custom_outbounds:
+            try:
+                ob_settings = json.loads(ob.raw_settings or "{}")
+            except json.JSONDecodeError:
+                ob_settings = {}
+            try:
+                ob_stream = json.loads(ob.raw_stream_settings or "{}")
+            except json.JSONDecodeError:
+                ob_stream = {}
+            entry = {"protocol": ob.protocol, "tag": ob.tag, "settings": ob_settings}
+            if ob_stream:
+                entry["streamSettings"] = ob_stream
+            if ob.is_default:
+                default_entry = entry
+            else:
+                other_entries.append(entry)
+
+        result = [default_entry] if default_entry else [{"protocol": "freedom", "tag": "direct"}]
+        result.extend(other_entries)
+        result.append({"protocol": "blackhole", "tag": "blocked"})
+        return result
+
+    def build_config(self, inbounds, users_by_inbound, custom_outbounds=None) -> dict:
+        """inbounds: list[Inbound ORM], users_by_inbound: {inbound_id: [User ORM]},
+        custom_outbounds: list[Outbound ORM]"""
         config = {
             "log": {"loglevel": "warning"},
             "api": {
@@ -31,10 +62,7 @@ class XrayCore:
                 "system": {"statsInboundUplink": True, "statsInboundDownlink": True},
             },
             "inbounds": [],
-            "outbounds": [
-                {"protocol": "freedom", "tag": "direct"},
-                {"protocol": "blackhole", "tag": "blocked"},
-            ],
+            "outbounds": self._build_outbounds(custom_outbounds or []),
             "routing": {
                 "rules": [
                     {"type": "field", "inboundTag": ["api"], "outboundTag": "api"},

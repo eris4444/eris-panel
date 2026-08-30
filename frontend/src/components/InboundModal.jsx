@@ -1,11 +1,19 @@
 import { useState } from 'react'
-import { X } from 'lucide-react'
+import { X, ClipboardCopy } from 'lucide-react'
 import { toast } from 'sonner'
 import api from '../api/client'
 
 const PROTOCOLS = ['vless', 'vmess', 'trojan', 'shadowsocks']
 const NETWORKS = ['tcp', 'ws', 'grpc', 'http']
 const SECURITY = ['none', 'tls', 'reality']
+
+function parseJson(text) {
+  try {
+    return JSON.parse(text || '{}')
+  } catch {
+    return {}
+  }
+}
 
 export default function InboundModal({ inbound, onClose, onSaved }) {
   const isEdit = !!inbound
@@ -18,13 +26,43 @@ export default function InboundModal({ inbound, onClose, onSaved }) {
   const [rawStream, setRawStream] = useState(inbound?.raw_stream_settings || '{}')
   const [saving, setSaving] = useState(false)
 
+  const initialTls = parseJson(inbound?.raw_stream_settings)?.tlsSettings?.certificates?.[0] || {}
+  const [certFile, setCertFile] = useState(initialTls.certificateFile || '')
+  const [keyFile, setKeyFile] = useState(initialTls.keyFile || '')
+  const [fetchingPanelCert, setFetchingPanelCert] = useState(false)
+
+  const usePanelCert = async () => {
+    setFetchingPanelCert(true)
+    try {
+      const { data } = await api.get('/system/panel-cert')
+      if (!data.fullchain || !data.privkey) {
+        toast.error('پنل گواهی SSL ندارد — اول باید هنگام نصب یا دستی برای خود پنل SSL تنظیم شود')
+        return
+      }
+      setCertFile(data.fullchain)
+      setKeyFile(data.privkey)
+      toast.success('مسیر گواهی پنل کپی شد')
+    } catch {
+      toast.error('خطا در دریافت گواهی پنل')
+    } finally {
+      setFetchingPanelCert(false)
+    }
+  }
+
   const submit = async (e) => {
     e.preventDefault()
+    let parsedStream
     try {
-      JSON.parse(rawStream || '{}')
+      parsedStream = JSON.parse(rawStream || '{}')
     } catch {
       toast.error('streamSettings باید JSON معتبر باشد')
       return
+    }
+    if (security === 'tls' && (certFile || keyFile)) {
+      parsedStream.tlsSettings = {
+        ...(parsedStream.tlsSettings || {}),
+        certificates: [{ certificateFile: certFile, keyFile: keyFile }],
+      }
     }
     setSaving(true)
     try {
@@ -35,7 +73,7 @@ export default function InboundModal({ inbound, onClose, onSaved }) {
         network,
         security,
         remark,
-        raw_stream_settings: rawStream,
+        raw_stream_settings: JSON.stringify(parsedStream),
         enabled: true,
       }
       if (isEdit) await api.put(`/inbounds/${inbound.id}`, payload)
@@ -90,6 +128,39 @@ export default function InboundModal({ inbound, onClose, onSaved }) {
           <Field label="نام نمایشی">
             <input value={remark} onChange={(e) => setRemark(e.target.value)} className="input" />
           </Field>
+
+          {security === 'tls' && (
+            <div className="space-y-3 rounded-xl border border-eris-border p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-eris-muted">گواهی TLS</span>
+                <button
+                  type="button"
+                  onClick={usePanelCert}
+                  disabled={fetchingPanelCert}
+                  className="flex items-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded-lg bg-eris-primary/15 border border-eris-primary/40 hover:bg-eris-primary/25 transition disabled:opacity-60"
+                >
+                  <ClipboardCopy className="w-3 h-3" />
+                  استفاده از سرتیفیکیت پنل
+                </button>
+              </div>
+              <Field label="مسیر فایل certificate (fullchain.pem)">
+                <input
+                  value={certFile}
+                  onChange={(e) => setCertFile(e.target.value)}
+                  className="input font-mono text-xs"
+                  placeholder="/etc/letsencrypt/live/domain/fullchain.pem"
+                />
+              </Field>
+              <Field label="مسیر فایل private key">
+                <input
+                  value={keyFile}
+                  onChange={(e) => setKeyFile(e.target.value)}
+                  className="input font-mono text-xs"
+                  placeholder="/etc/letsencrypt/live/domain/privkey.pem"
+                />
+              </Field>
+            </div>
+          )}
 
           <Field label="streamSettings (JSON پیشرفته - اختیاری)">
             <textarea

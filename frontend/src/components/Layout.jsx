@@ -1,11 +1,12 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { LayoutDashboard, Users2, Network, Settings as SettingsIcon, LogOut, ShieldCheck } from 'lucide-react'
+import { LayoutDashboard, Users2, Network, ArrowUpRight, Settings as SettingsIcon, LogOut, ShieldCheck } from 'lucide-react'
 import { useAuth } from '../store/auth'
 
 const nav = [
   { to: '/', label: 'داشبورد', icon: LayoutDashboard, end: true },
   { to: '/users', label: 'کاربران', icon: Users2 },
   { to: '/inbounds', label: 'اینباندها', icon: Network },
+  { to: '/outbounds', label: 'اوت‌باندها', icon: ArrowUpRight },
   { to: '/settings', label: 'تنظیمات', icon: SettingsIcon },
 ]
 

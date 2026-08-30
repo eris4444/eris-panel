@@ -167,25 +167,9 @@ npm install --silent
 npm run build --silent
 
 # ---------------------------------------------------------------------------
-# 7. Env file + systemd
-# ---------------------------------------------------------------------------
-if [ "$FIRST_RUN" = true ]; then
-    echo "==> نوشتن تنظیمات در ${ENV_FILE}..."
-    {
-        echo "ERIS_DOMAIN=${DOMAIN:-example.com}"
-        echo "ERIS_SECRET_KEY=$(openssl rand -hex 32)"
-    } > "$ENV_FILE"
-    chmod 600 "$ENV_FILE"
-fi
-
-echo "==> نصب سرویس systemd..."
-cp "$INSTALL_DIR/deploy/eris-panel.service" /etc/systemd/system/eris-panel.service
-systemctl daemon-reload
-systemctl enable eris-panel
-systemctl restart eris-panel
-
-# ---------------------------------------------------------------------------
-# 8. TLS certificate (first run only)
+# 7. TLS certificate (first run only) — resolved *before* writing the env
+#    file so the panel itself can learn its own cert paths (used by the
+#    "استفاده از سرتیفیکیت پنل" button when adding a TLS inbound).
 # ---------------------------------------------------------------------------
 if [ "$FIRST_RUN" = true ] && [ "$SSL_MODE" = "certbot" ]; then
     echo "==> دریافت گواهی SSL برای ${DOMAIN} با certbot..."
@@ -204,6 +188,28 @@ if [ "$FIRST_RUN" = true ] && [ "$SSL_MODE" = "certbot" ]; then
         SSL_MODE="none"
     fi
 fi
+
+# ---------------------------------------------------------------------------
+# 8. Env file + systemd
+# ---------------------------------------------------------------------------
+if [ "$FIRST_RUN" = true ]; then
+    echo "==> نوشتن تنظیمات در ${ENV_FILE}..."
+    {
+        echo "ERIS_DOMAIN=${DOMAIN:-example.com}"
+        echo "ERIS_SECRET_KEY=$(openssl rand -hex 32)"
+        if [ -n "$CERT_FULLCHAIN" ] && [ -n "$CERT_PRIVKEY" ]; then
+            echo "ERIS_CERT_FULLCHAIN=${CERT_FULLCHAIN}"
+            echo "ERIS_CERT_PRIVKEY=${CERT_PRIVKEY}"
+        fi
+    } > "$ENV_FILE"
+    chmod 600 "$ENV_FILE"
+fi
+
+echo "==> نصب سرویس systemd..."
+cp "$INSTALL_DIR/deploy/eris-panel.service" /etc/systemd/system/eris-panel.service
+systemctl daemon-reload
+systemctl enable eris-panel
+systemctl restart eris-panel
 
 # ---------------------------------------------------------------------------
 # 9. nginx

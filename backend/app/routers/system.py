@@ -4,6 +4,7 @@ import psutil
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.xray import xray_core
 from app.core.xray_manager import rebuild_and_restart
@@ -50,3 +51,11 @@ def restart_xray(db: Session = Depends(get_db), _=Depends(get_current_admin)):
 def stop_xray(_=Depends(get_current_admin)):
     xray_core.stop()
     return {"ok": True}
+
+
+@router.get("/panel-cert")
+def panel_cert(_=Depends(get_current_admin)):
+    return {
+        "fullchain": settings.PANEL_CERT_FULLCHAIN,
+        "privkey": settings.PANEL_CERT_PRIVKEY,
+    }

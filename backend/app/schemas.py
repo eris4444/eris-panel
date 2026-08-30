@@ -36,6 +36,25 @@ class InboundOut(InboundBase):
     id: int
 
 
+# ---------- Outbound ----------
+class OutboundBase(BaseModel):
+    tag: str
+    protocol: str
+    raw_settings: str = "{}"
+    raw_stream_settings: str = "{}"
+    is_default: bool = False
+    enabled: bool = True
+
+
+class OutboundCreate(OutboundBase):
+    pass
+
+
+class OutboundOut(OutboundBase):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+
+
 # ---------- User ----------
 class UserBase(BaseModel):
     username: str

@@ -27,6 +27,11 @@ class Settings(BaseSettings):
     # Panel-facing
     PANEL_DOMAIN: str = os.getenv("ERIS_DOMAIN", "example.com")
 
+    # Panel's own TLS certificate (set by install.sh when it provisions one),
+    # offered as a one-click default when creating a TLS inbound.
+    PANEL_CERT_FULLCHAIN: str = os.getenv("ERIS_CERT_FULLCHAIN", "")
+    PANEL_CERT_PRIVKEY: str = os.getenv("ERIS_CERT_PRIVKEY", "")
+
     class Config:
         env_prefix = "ERIS_"
 

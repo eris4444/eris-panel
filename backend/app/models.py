@@ -90,3 +90,15 @@ class TrafficLog(Base):
     uplink = Column(BigInteger, default=0)
     downlink = Column(BigInteger, default=0)
     recorded_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class Outbound(Base):
+    __tablename__ = "outbounds"
+
+    id = Column(Integer, primary_key=True, index=True)
+    tag = Column(String(64), unique=True, nullable=False)
+    protocol = Column(String(32), nullable=False)  # freedom, blackhole, socks, http, vmess, vless, trojan, wireguard...
+    raw_settings = Column(Text, default="{}")
+    raw_stream_settings = Column(Text, default="{}")
+    is_default = Column(Boolean, default=False)  # placed first in outbounds[] -> receives unmatched routing
+    enabled = Column(Boolean, default=True)

@@ -19,5 +19,7 @@ def rebuild_and_restart(db: Session):
             user = next(u for u in active_users if u.id == link.user_id)
             users_by_inbound[link.inbound_id].append(user)
 
-    config = xray_core.build_config(inbounds, users_by_inbound)
+    custom_outbounds = db.query(models.Outbound).filter(models.Outbound.enabled == True).all()  # noqa: E712
+
+    config = xray_core.build_config(inbounds, users_by_inbound, custom_outbounds)
     xray_core.restart(config)
